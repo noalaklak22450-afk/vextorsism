@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vextorsism</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#070708;
+  --card:rgba(255,255,255,0.05);
+  --border:rgba(255,255,255,0.1);
+  --gold:#d4af37;
+  --text:#ededed;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Inter,sans-serif;
+  background:radial-gradient(circle at top,#111,#040404);
+  color:var(--text);
+  animation:fadeIn 1s ease;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+nav{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:18px 40px;border-bottom:1px solid var(--border);
+  backdrop-filter:blur(14px);
+}
+.logo{
+  font-family:"Playfair Display",serif;
+  color:var(--gold);font-size:26px;letter-spacing:2px;
+}
+.nav-links button{
+  background:none;border:none;color:var(--text);
+  margin-left:20px;cursor:pointer;font-size:14px;
+  transition:.2s;
+}
+.nav-links button:hover{color:var(--gold)}
+
+.section{display:none;max-width:1200px;margin:auto;padding:50px 40px}
+.active{display:block;animation:fadeIn .5s}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
+  gap:20px;
+}
+
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:18px;
+  backdrop-filter:blur(20px);
+  transition:.3s;
+}
+.card:hover{border-color:var(--gold);transform:translateY(-6px)}
+
+.card img{
+  width:100%;border-radius:12px;margin-bottom:10px;
+  height:180px;object-fit:cover;
+}
+
+.price{color:var(--gold)}
+
+.btn{
+  margin-top:10px;padding:10px;border:none;border-radius:10px;
+  background:linear-gradient(135deg,#e7c56a,#caa64d);
+  color:#000;font-weight:500;cursor:pointer;width:100%;
+}
+
+.modal{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);
+  display:none;align-items:center;justify-content:center;
+  animation:fadeIn .2s;
+}
+.modal-box{
+  background:#0d0d0f;
+  padding:26px;border-radius:18px;width:380px;
+  border:1px solid var(--border);
+  animation:scaleIn .25s ease;
+}
+@keyframes scaleIn{from{transform:scale(.9);opacity:.5}to{transform:scale(1);opacity:1}}
+
+.modal input, .modal select{
+  width:100%;margin-top:10px;padding:10px;
+  border-radius:10px;border:1px solid #2a2a2a;
+  background:#070707;color:var(--text);
+}
+
+.credit-card{
+  background:linear-gradient(135deg,#1c1c1f,#111);
+  border-radius:14px;padding:16px;margin-bottom:12px;
+  border:1px solid var(--border);
+  font-family:monospace;
+}
+.receipt{
+  background:#0f0f11;
+  padding:14px;border-radius:12px;margin-top:12px;
+  border:1px solid var(--border);
+  font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+<div class="logo">VEXTORSISM</div>
+<div class="nav-links">
+<button onclick="show('shop')">Shop</button>
+<button onclick="show('orders')">My Orders</button>
+<button onclick="show('admin')">Admin</button>
+</div>
+</nav>
+
+<section id="shop" class="section active">
+<h1>Shop</h1>
+<div class="grid" id="products"></div>
+</section>
+
+<section id="orders" class="section">
+<h1>My Orders</h1>
+<div id="ordersList"></div>
+</section>
+
+<section id="admin" class="section">
+<h1>Admin Panel</h1>
+<div class="card">
+<input id="pname" placeholder="Product name">
+<input id="pprice" placeholder="Price">
+<input type="file" id="pimg">
+<button class="btn" onclick="addProduct()">Add Product</button>
+</div>
+<div id="adminList"></div>
+</section>
+
+<!-- CHECKOUT -->
+<div class="modal" id="checkoutModal">
+<div class="modal-box">
+
+<div class="credit-card">
+<div id="previewNumber">•••• •••• •••• ••••</div>
+<div id="previewName">CARDHOLDER</div>
+<div id="previewExp">MM/YY</div>
+</div>
+
+<input id="fullname" placeholder="Full name" oninput="previewName()">
+<input id="address" placeholder="Address">
+<select id="shipping">
+<option>Standard Shipping — Free</option>
+<option>Express Shipping — €9.99</option>
+</select>
+
+<input id="card" placeholder="Card number" oninput="previewNumber()">
+<input id="exp" placeholder="MM/YY" oninput="previewExp()">
+<input placeholder="CVC">
+
+<button class="btn" onclick="fake3DS()">Pay</button>
+</div>
+</div>
+
+<!-- 3DS -->
+<div class="modal" id="secureModal">
+<div class="modal-box">
+<h3>3D Secure Verification</h3>
+<input placeholder="SMS Code">
+<button class="btn" onclick="completeOrder()">Verify</button>
+</div>
+</div>
+
+<script>
+let products=[
+{name:"Obsidian Hoodie",price:120,img:"https://picsum.photos/300?1"},
+{name:"Noir Jacket",price:210,img:"https://picsum.photos/300?2"}
+];
+
+let orders=[];
+let cartItem=null;
+
+function show(id){
+document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+renderAdmin();
+renderOrders();
+}
+
+function renderProducts(){
+productsEl.innerHTML="";
+products.forEach((p,i)=>{
+productsEl.innerHTML+=`
+<div class="card">
+<img src="${p.img}">
+<h3>${p.name}</h3>
+<div class="price">€${p.price}</div>
+<button class="btn" onclick='openCheckout(${JSON.stringify(p)})'>Buy</button>
+</div>`;
+});
+}
+const productsEl=document.getElementById("products");
+renderProducts();
+
+function addProduct(){
+const name=pname.value;
+const price=pprice.value;
+const file=pimg.files[0];
+if(!file)return;
+const reader=new FileReader();
+reader.onload=e=>{
+products.push({name,price,img:e.target.result});
+renderProducts();
+renderAdmin();
+};
+reader.readAsDataURL(file);
+}
+
+function renderAdmin(){
+adminList.innerHTML="";
+products.forEach((p,i)=>{
+adminList.innerHTML+=`
+<div class="receipt">
+${p.name} — €${p.price}
+<button class="btn" onclick="removeProduct(${i})">Remove</button>
+</div>`;
+});
+}
+
+function removeProduct(i){
+products.splice(i,1);
+renderProducts();
+renderAdmin();
+}
+
+function openCheckout(p){
+cartItem=p;
+checkoutModal.style.display="flex";
+}
+
+function previewNumber(){
+previewNumber.innerText=card.value || "•••• •••• •••• ••••";
+}
+function previewName(){
+previewName.innerText=fullname.value || "CARDHOLDER";
+}
+function previewExp(){
+previewExp.innerText=exp.value || "MM/YY";
+}
+
+function fake3DS(){
+checkoutModal.style.display="none";
+secureModal.style.display="flex";
+}
+
+function completeOrder(){
+secureModal.style.display="none";
+orders.push({
+id:"VX"+Math.floor(Math.random()*100000),
+item:cartItem.name,
+price:cartItem.price,
+ship:shipping.value
+});
+renderOrders();
+alert("Order placed ✔");
+}
+
+function renderOrders(){
+ordersList.innerHTML="";
+orders.forEach(o=>{
+ordersList.innerHTML+=`
+<div class="receipt">
+<b>Order #${o.id}</b><br>
+${o.item}<br>
+${o.ship}<br>
+Total €${o.price}
+</div>`;
+});
+}
+</script>
+
+</body>
+</html>
